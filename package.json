@@ -1,0 +1,90 @@
+{
+  "name": "dsh-voice",
+  "version": "0.10.5",
+  "description": "DeepSeek Harness Inputs: streaming local SenseVoice voice dictation and daily input statistics with privacy-preserving input analysis. Session input text is never stored.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./core": "./lib/core.js",
+    "./config": "./lib/config.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-voice": "./bin/dsh-voice.js"
+  },
+  "files": [
+    "lib/",
+    "bin/",
+    "locale/",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "inputs",
+    "stats",
+    "voice",
+    "tokens",
+    "sessions",
+    "voice-input",
+    "composer",
+    "quick-insert",
+    "speech-to-text",
+    "dictation",
+    "sensevoice",
+    "asr"
+  ],
+  "author": "shaowenchen",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaowenchen/dsh-voice.git"
+  },
+  "homepage": "https://github.com/shaowenchen/dsh-voice#readme",
+  "bugs": {
+    "url": "https://github.com/shaowenchen/dsh-voice/issues"
+  },
+  "scripts": {
+    "test": "node --test --test-force-exit --test-concurrency=1 --test-timeout=15000 test/*.test.mjs",
+    "test:ci": "node --test --test-force-exit --test-concurrency=1 --test-timeout=15000 test/core.test.mjs test/speech.test.mjs test/host.test.mjs test/client.test.mjs test/client.render.test.mjs",
+    "stats": "node bin/dsh-voice.js"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.20.1"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

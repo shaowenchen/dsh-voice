@@ -1,0 +1,33 @@
+# Bundle patch layer for dsh-voice:
+# - speech-to-text registry and its local SenseVoice recognizer only
+#   (no cloud recognizer; the Inputs composer entry provides the microphone UI)
+# - one host row that registers the authenticated `/api/dsh.voice` stats route,
+#   and `/api/dsh.voice/speech`.
+# The `dsh.client` declaration in package.json loads the "输入" (Inputs) panel
+# and the merged composer entry from ./lib/client.js.
+#
+# Change these values in your profile's cordis.patch.yml with a matching row
+# override; the Config schema in ./lib/config.js validates them and applies
+# defaults for omitted fields.
+- insert:
+    - id: dsh-voice-speech-to-text
+      name: '@deepseek-ai/dsh-experimental-speech-to-text'
+      config:
+        defaultProvider: sensevoice-local
+        autoOrder:
+          - sensevoice-local
+        language: auto
+    - id: dsh-voice-speech-to-text-sensevoice
+      name: '@deepseek-ai/dsh-experimental-speech-to-text-sensevoice'
+      config:
+        dataRoot: !!js dshHomePath('speech-to-text', 'sensevoice')
+    - id: dsh-voice
+      name: dsh-voice
+      config:
+        sessionsRoot: ''
+        voiceDataFile: ''
+        timeZone: ''
+        cjkCharsPerToken: 1.5
+        otherCharsPerToken: 4
+        refreshIntervalMs: 30000
+        scanConcurrency: 2

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Inputs",
+    "description": "Local voice input + input stats + input analysis: streaming dictation with local SenseVoice as you speak, daily text/voice stats, and aggregate topic/feature/language/length insights without storing input text."
+  }
+}
