@@ -126,15 +126,17 @@ async function postJson(route, body, url = 'http://127.0.0.1/api/dsh.voice/speec
   return { response, payload }
 }
 
-test('the Host plugin registers only the stats and speech routes and serves metadata only', async () => {
+test('the Host plugin registers the stats, speech and message routes and serves metadata only', async () => {
   const { root, voiceDataFile } = await fixture()
   const { ctx, routes, dispose } = makeCtx()
   apply(ctx, { sessionsRoot: root, voiceDataFile, timeZone: 'UTC', refreshIntervalMs: 15000, scanConcurrency: 1 })
-  assert.equal(routes.length, 2)
+  assert.equal(routes.length, 3)
   const statsRoute = routeByPath(routes, '/api/dsh.voice')
   const speechRoute = routeByPath(routes, '/api/dsh.voice/speech')
+  const messageRoute = routeByPath(routes, '/api/dsh.voice/message')
   assert.deepEqual(statsRoute.methods, ['GET'])
   assert.deepEqual(speechRoute.methods, ['GET', 'POST'])
+  assert.deepEqual(messageRoute.methods, ['POST'])
   assert.equal(routes.find((route) => route.path === '/api/dsh.voice/snippets'), undefined)
 
   const { response, payload } = await requestJson(statsRoute)
@@ -349,6 +351,39 @@ test('the speech route exposes the catalog, validates audio and records accepted
   assert.equal(emptyRecord.payload.recorded, false)
   const unknown = await postJson(speechRoute, { op: 'wat' })
   assert.equal(unknown.response.status, 400)
+  dispose()
+})
+
+test('the message route returns one assistant reply text from the session store', async () => {
+  const events = [
+    { type: 'assistant/message', seq: 1, data: { message: { id: 'msg-1', content: [
+      { type: 'text', text: 'Hello ' },
+      { type: 'tool_call', name: 'x' },
+      { type: 'text', text: 'world' },
+    ] } } },
+    { type: 'assistant/message', seq: 2, data: { message: { id: 'msg-2', content: [
+      { type: 'text', text: 'Second reply' },
+    ] } } },
+  ]
+  const handle = {
+    read: async (from, count) => ({ events: events.slice(from, from + count).filter(Boolean) }),
+    close: async () => {},
+  }
+  const persistence = {
+    stat: async () => ({ eventCount: events.length }),
+    open: async () => handle,
+  }
+  const { root, voiceDataFile } = await fixture()
+  const { ctx, routes, dispose } = makeCtx({ sessionPersistence: persistence })
+  apply(ctx, { sessionsRoot: root, voiceDataFile, timeZone: 'UTC' })
+  const route = routeByPath(routes, '/api/dsh.voice/message')
+  const found = await postJson(route, { op: 'message-text', sessionId: 's-1', messageId: 'msg-2' }, 'http://127.0.0.1/api/dsh.voice/message')
+  assert.equal(found.response.status, 200)
+  assert.deepEqual(found.payload, { ok: true, text: 'Second reply' })
+  const missing = await postJson(route, { op: 'message-text', sessionId: 's-1', messageId: 'nope' }, 'http://127.0.0.1/api/dsh.voice/message')
+  assert.equal(missing.response.status, 404)
+  const bad = await postJson(route, { op: 'message-text' }, 'http://127.0.0.1/api/dsh.voice/message')
+  assert.equal(bad.response.status, 400)
   dispose()
 })
 

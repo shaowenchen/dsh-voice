@@ -151,6 +151,13 @@ test('the client bundle registers localized dictionaries, sidebar/main slots and
       'voice.configTitle', 'voice.configProvider', 'voice.configId', 'voice.configLanguages',
       'voice.configDisk', 'voice.configMemory', 'voice.configSources', 'voice.configRoot',
       'voice.usageError', 'voice.usageEmpty', 'voice.usageNote',
+      'voice.outputTitle', 'voice.outputSub', 'voice.outputReady', 'voice.outputUnsupported',
+      'voice.outputVoice', 'voice.outputVoiceAuto', 'voice.outputRate', 'voice.outputPitch',
+      'voice.outputSample', 'voice.outputStop', 'voice.outputRead', 'voice.outputReadStop',
+      'voice.outputLoading', 'voice.outputSampleText', 'voice.outputEmpty', 'voice.outputNote',
+      'voice.outputError', 'voice.usageSummaryTitle', 'voice.usageSummarySub', 'voice.usageCount',
+      'voice.usageDuration', 'voice.usageChars', 'voice.usageTokens', 'voice.usageDictation',
+      'voice.usageRange', 'voice.usageLoading',
       'analysis.title', 'analysis.sub', 'analysis.topics', 'analysis.features', 'analysis.languages',
       'analysis.lengths', 'analysis.insights', 'analysis.streak', 'analysis.streakHint', 'analysis.bestDay',
       'analysis.bestDayHint', 'analysis.average', 'analysis.averageHint', 'analysis.peakHour',
@@ -177,22 +184,25 @@ test('the client bundle registers localized dictionaries, sidebar/main slots and
       assert.equal(typeof dictionaries.zh[key], 'string', `missing zh key ${key}`)
       assert.equal(typeof dictionaries.en[key], 'string', `missing en key ${key}`)
     }
-    assert.equal(dictionaries.zh['panel.title'], '输入')
+    assert.equal(dictionaries.zh['panel.title'], '语音')
     assert.match(dictionaries.zh['stat.voiceDuration'], /语音时长/)
 
-    assert.equal(registrations.length, 3)
+    assert.equal(registrations.length, 4)
     const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist')
     const main = registrations.find((entry) => entry.options.name === 'main')
     const composerEntries = registrations.filter((entry) => entry.options.name === 'conversation.composer.dock')
+    const assistantActions = registrations.filter((entry) => entry.options.name === 'conversation.chat.assistant-actions')
     const composer = composerEntries[0]
     assert.ok(sidebar, 'sidebar entry registered')
     assert.ok(main, 'main panel registered')
     assert.ok(composer, 'composer entry registered')
     assert.equal(composerEntries.length, 1, 'one merged composer entry is registered')
-    assert.equal(sidebar.options.id, 'inputs')
+    assert.equal(assistantActions.length, 1, 'assistant read-aloud action is registered')
+    assert.equal(assistantActions[0].options.id, 'dsh-voice-read-aloud')
+    assert.equal(sidebar.options.id, 'voice')
     assert.equal(sidebar.options.locale, 'dshVoice')
-    assert.equal(sidebar.options.label(), '输入')
-    assert.equal(main.options.key, 'inputs')
+    assert.equal(sidebar.options.label(), '语音')
+    assert.equal(main.options.key, 'voice')
     assert.equal(typeof main.component, 'function')
     assert.equal(composer.options.id, 'dsh-voice-entry')
     assert.equal(composer.options.order, 2)
@@ -226,8 +236,8 @@ test('the client source does not import a Harness Client package', () => {
 test('plugin manager locale metadata uses the Inputs title and new description', () => {
   const zh = JSON.parse(readFileSync(fileURLToPath(new URL('../locale/zh.json', import.meta.url)), 'utf8'))
   const en = JSON.parse(readFileSync(fileURLToPath(new URL('../locale/en.json', import.meta.url)), 'utf8'))
-  assert.equal(zh.meta.title, '输入')
-  assert.equal(en.meta.title, 'Inputs')
-  assert.match(zh.meta.description, /本地语音输入 \+ 输入统计/)
-  assert.match(en.meta.description, /Local voice input \+ input stats/)
+  assert.equal(zh.meta.title, '语音')
+  assert.equal(en.meta.title, 'Voice')
+  assert.match(zh.meta.description, /本地语音输入与朗读输出/)
+  assert.match(en.meta.description, /Local voice input and read-aloud output/)
 })

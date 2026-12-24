@@ -28,6 +28,8 @@ const originalMediaDevices = globalThis.navigator ? globalThis.navigator.mediaDe
 const originalAudioContext = dom.window.AudioContext
 const originalDateNow = Date.now
 const originalIsSecureContext = Object.getOwnPropertyDescriptor(dom.window, 'isSecureContext')
+const originalSpeechSynthesis = Object.getOwnPropertyDescriptor(dom.window, 'speechSynthesis')
+const originalSpeechSynthesisUtterance = Object.getOwnPropertyDescriptor(dom.window, 'SpeechSynthesisUtterance')
 const originalUserAgent = Object.getOwnPropertyDescriptor(globalThis.navigator, 'userAgent')
 
 const React = require('react')
@@ -158,6 +160,11 @@ test.afterEach(async () => {
   if (originalVisibilityState) Object.defineProperty(dom.window.document, 'visibilityState', originalVisibilityState)
   if (originalHidden) Object.defineProperty(dom.window.document, 'hidden', originalHidden)
   plugin.voiceUi?.set({ pendingText: '', pendingSeconds: 0, lastNotice: null })
+  plugin.ttsState?.reset()
+  if (originalSpeechSynthesis) Object.defineProperty(dom.window, 'speechSynthesis', originalSpeechSynthesis)
+  else delete dom.window.speechSynthesis
+  if (originalSpeechSynthesisUtterance) Object.defineProperty(dom.window, 'SpeechSynthesisUtterance', originalSpeechSynthesisUtterance)
+  else delete dom.window.SpeechSynthesisUtterance
   dom.window.sessionStorage.clear()
   dom.window.document.body.innerHTML = ''
 })
@@ -336,6 +343,27 @@ function installFakeMedia({ permissionDenied = false } = {}) {
   return calls
 }
 
+function installFakeSpeech() {
+  const spoken = []
+  const cancelled = []
+  const synth = {
+    getVoices: () => [
+      { voiceURI: 'zh-voice', name: '中文语音', lang: 'zh-CN', default: true },
+      { voiceURI: 'en-voice', name: 'English Voice', lang: 'en-US', default: false },
+    ],
+    speak(utterance) { spoken.push(utterance) },
+    cancel() { cancelled.push(true) },
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  class FakeUtterance {
+    constructor(text) { this.text = text; this.rate = 1; this.pitch = 1; this.lang = '' }
+  }
+  dom.window.speechSynthesis = synth
+  dom.window.SpeechSynthesisUtterance = FakeUtterance
+  return { synth, spoken, cancelled }
+}
+
 function feedVoice(media, kind, { seconds = 1 } = {}) {
   const processor = media.processors[media.processors.length - 1]
   assert.ok(processor && typeof processor.onaudioprocess === 'function', 'audio processor is running')
@@ -351,51 +379,22 @@ function feedVoice(media, kind, { seconds = 1 } = {}) {
   }
 }
 
-test('the panel is titled 输入 and renders input stats without Snippets', async () => {
+test('the panel is titled 语音 and renders the voice cards without Snippets', async () => {
+  installFakeSpeech()
   const { container } = await renderPanel(makeFetch())
-  assert.match(container.querySelector('.dsin-title').textContent, /输入/)
+  assert.match(container.querySelector('.dsin-title').textContent, /语音/)
   assert.equal(container.textContent.includes('常用输入'), false)
   assert.equal(container.textContent.includes('Snippets'), false)
   assert.ok(views(container).length === 1)
-  assert.match(container.textContent, /今日输入条数/)
-  assert.match(container.textContent, /今日语音输入/)
+  const titles = [...container.querySelectorAll('.dsin-panel-title')].map((element) => element.textContent)
+  assert.ok(titles.includes('语音输入'))
+  assert.ok(titles.includes('语音输出'))
+  assert.ok(titles.includes('语音使用'))
+  assert.equal(titles.includes('输入分析'), false)
+  assert.equal(titles.includes('按工作区'), false)
 })
 
-test('the stats view preserves voice metrics, filtered tooltips and the 30-day trend', async () => {
-  const { container } = await renderPanel(makeFetch({ stats: makeStatsPayload({ voice: true }) }))
-  assert.equal(findTab(container, '语音').querySelector('.dsin-tab-count').textContent, '1')
-  const todayBar = () => trendChart(container).querySelector('.dsin-bar-col[data-today="true"]')
-  assert.match(todayBar().getAttribute('title'), /2 条 · 14 字符 · ~6 tokens · 语音 1 条/)
-  await act(async () => { click(findTab(container, '文字')) })
-  assert.match(todayBar().getAttribute('title'), /1 条 · 10 字符 · ~3 tokens/)
-  await act(async () => { click(findTab(container, '语音')) })
-  assert.match(container.textContent, /今日语音输入/)
-  assert.match(container.textContent, /3 秒/)
-  await act(async () => { click(findTab(container, '近 30 天')) })
-  const chart = trendChart(container)
-  assert.equal(chart.querySelectorAll('.dsin-bar-col').length, 30)
-  assert.equal(chart.querySelectorAll('.dsin-axis-label').length, 30)
-})
-
-test('the stats view renders the input-analysis panel and insights', async () => {
-  const { container } = await renderPanel(makeFetch())
-  const panel = [...container.querySelectorAll('.dsin-panel')]
-    .find((element) => element.querySelector('.dsin-panel-title')?.textContent === '输入分析')
-  assert.ok(panel)
-  assert.match(panel.textContent, /输入主题/)
-  assert.match(panel.textContent, /输入特征/)
-  assert.match(panel.textContent, /语言构成/)
-  assert.match(panel.textContent, /长度分布/)
-  assert.match(panel.textContent, /每日洞察/)
-  assert.match(panel.textContent, /当前连续输入/)
-  assert.match(panel.textContent, /近 30 天最佳日/)
-  assert.match(panel.textContent, /高峰时段/)
-  assert.match(panel.textContent, /星期分布/)
-  assert.match(panel.textContent, /只保存聚合数量，不保存、不上传输入正文/)
-  assert.match(panel.textContent, /其他/)
-})
-
-test('the stats view shows the plugin voice dictation summary', async () => {
+test('the voice usage card shows today voice metrics and the dictation totals', async () => {
   const voiceInputs = {
     available: true,
     storagePath: '/tmp/voice-usage.json',
@@ -404,14 +403,39 @@ test('the stats view shows the plugin voice dictation summary', async () => {
   }
   const { container } = await renderPanel(makeFetch({ stats: makeStatsPayload({ voice: true, voiceInputs }) }))
   const panel = [...container.querySelectorAll('.dsin-panel')]
-    .find((element) => element.querySelector('.dsin-panel-title')?.textContent === '语音听写')
+    .find((element) => element.querySelector('.dsin-panel-title')?.textContent === '语音使用')
   assert.ok(panel)
-  assert.match(panel.textContent, /会话日志无音频事件时用于“语音”统计/)
-  assert.match(panel.textContent, /今日 1 次 · 近 7 天 2 次 · 近 30 天 3 次 · 累计 4 次/)
-  assert.match(panel.textContent, /今日 1 次 · 时长 2 秒 · 转写 12 字符 · ~5 tokens/)
+  assert.match(panel.textContent, /今日语音输入/)
+  assert.match(panel.textContent, /今日语音时长/)
+  assert.match(panel.textContent, /3 秒/)
+  assert.match(panel.textContent, /今日转写字符/)
+  assert.match(panel.textContent, /插件听写记录：今日 1 次 · 近 7 天 2 次 · 近 30 天 3 次 · 累计 4 次/)
+  assert.match(panel.textContent, /近 7 天 1 次 · 近 30 天 1 次/)
 })
 
-test('the Inputs page shows the voice model configuration and prepares the local model', async () => {
+test('the voice output card lists voices and previews speech synthesis', async () => {
+  const speech = installFakeSpeech()
+  const { container } = await renderPanel(makeFetch())
+  const panel = [...container.querySelectorAll('.dsin-panel')]
+    .find((element) => element.querySelector('.dsin-panel-title')?.textContent === '语音输出')
+  assert.ok(panel)
+  assert.match(panel.textContent, /浏览器语音合成可用 · 2 个声音/)
+  assert.match(panel.textContent, /声音/)
+  assert.match(panel.textContent, /语速/)
+  assert.match(panel.textContent, /音调/)
+  const voiceSelect = panel.querySelector('select')
+  assert.ok(voiceSelect)
+  assert.deepEqual([...voiceSelect.options].map((option) => option.value), ['', 'zh-voice', 'en-voice'])
+  await act(async () => { click(findButton(panel, '试听')) })
+  assert.equal(speech.spoken.length, 1)
+  assert.match(speech.spoken[0].text, /dsh-voice/)
+  assert.match(panel.textContent, /停止/)
+  await act(async () => { click(findButton(panel, '停止')) })
+  assert.ok(speech.cancelled.length >= 1)
+  assert.match(panel.textContent, /试听/)
+})
+
+test('the Voice page shows the voice model configuration and prepares the local model', async () => {
   const calls = []
   const localBase = {
     id: 'sensevoice-local', name: 'SenseVoiceSmall (INT8)', location: 'host-local', languages: ['auto'],
@@ -463,7 +487,7 @@ test('the Inputs page shows the voice model configuration and prepares the local
   assert.match(panel.textContent, /已下载 1\.0 MB \/ 10\.5 MB/)
 })
 
-test('the stats view shows a load error and recovers through Retry', async () => {
+test('the voice usage card shows a load error and recovers through Retry', async () => {
   let failures = 1
   const base = makeFetch()
   const fetchImpl = async (url, init) => {
@@ -479,17 +503,46 @@ test('the stats view shows a load error and recovers through Retry', async () =>
   assert.ok(retry)
   await act(async () => { click(retry) })
   await flush()
-  assert.match(container.textContent, /今日输入条数/)
+  assert.match(container.textContent, /今日语音输入/)
 })
 
-test('the stats view raises a visible warning for scan errors and failed logs', async () => {
-  const payload = makeStatsPayload({ voice: false })
-  payload.error = 'sessions root is unavailable: /missing'
-  payload.scan.failed = 2
-  payload.scan.errors = ['/tmp/bad.jsonl.zstd']
-  const { container } = await renderPanel(makeFetch({ stats: payload }))
-  assert.match(container.textContent, /sessions root is unavailable/)
-  assert.match(container.textContent, /读取失败 2 个/)
+test('assistant replies can be read aloud from the assistant action', async () => {
+  const speech = installFakeSpeech()
+  const requests = []
+  const fetchImpl = async (url, init) => {
+    if (url === '/api/dsh.voice/message') {
+      requests.push(JSON.parse(init.body))
+      return { ok: true, status: 200, json: async () => ({ ok: true, text: '# 标题\n**你好** [链接](https://example.com)' }) }
+    }
+    throw new Error(`unexpected fetch: ${url}`)
+  }
+  globalThis.fetch = fetchImpl
+  const host = makeHost({})
+  hosts.push(host)
+  plugin.apply(host.ctx)
+  const action = host.registrations.find((entry) => entry.options.name === 'conversation.chat.assistant-actions')
+  assert.ok(action)
+  const container = dom.window.document.createElement('div')
+  dom.window.document.body.appendChild(container)
+  const root = ReactDOMClient.createRoot(container)
+  mounted.push(root)
+  await act(async () => {
+    root.render(React.createElement(action.component, { sessionId: 'session-1', messageId: 'message-1' }))
+  })
+  await flush()
+  const button = container.querySelector('.dsin-tts-action')
+  assert.ok(button)
+  assert.equal(button.getAttribute('aria-label'), '朗读')
+  await act(async () => { click(button) })
+  await flush()
+  assert.deepEqual(requests, [{ op: 'message-text', sessionId: 'session-1', messageId: 'message-1' }])
+  assert.equal(speech.spoken.length, 1)
+  assert.equal(speech.spoken[0].text, '标题\n你好 链接')
+  assert.equal(button.getAttribute('aria-label'), '停止朗读')
+  await act(async () => { click(button) })
+  await flush()
+  assert.ok(speech.cancelled.length >= 1)
+  assert.equal(button.getAttribute('aria-label'), '朗读')
 })
 
 test('the composer voice entry streams speech and inserts phrases into the input box', async () => {
@@ -644,7 +697,7 @@ test('single-clicking the voice trigger with an unprepared model opens the Input
   })
   await act(async () => { click(composerTrigger(container)) })
   await flush()
-  assert.deepEqual(selected, ['inputs'])
+  assert.deepEqual(selected, ['voice'])
   assert.equal(composerMenuOpen(container), false)
 })
 
@@ -683,7 +736,7 @@ test('an insertion conflict keeps the transcript and the trigger opens the Input
   assert.match(trigger.getAttribute('title'), /有未插入的转写/)
   await act(async () => { click(trigger) })
   await flush()
-  assert.deepEqual(selected, ['inputs'], 'clicking the pending trigger opens the Inputs page')
+  assert.deepEqual(selected, ['voice'], 'clicking the pending trigger opens the Voice page')
 })
 
 test('the composer voice entry reports permission errors', async () => {

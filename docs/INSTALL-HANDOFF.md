@@ -6,6 +6,34 @@ Repository history note: the repository was later reset to a single initial comm
 
 Placeholders: `$REPO_DIR` is the local plugin checkout; `$DSH_HOME` is the DSH home directory.
 
+## 0.11.0 voice-focused redesign (2026-12-25)
+
+- Re-imagined `dsh-voice` as a voice input/output plugin rather than an Inputs
+  statistics replacement:
+  - Panel title/sidebar: **语音 / Voice** (panel id `voice`); subtitle
+    "本地语音输入与朗读输出".
+  - The old general input-statistics UI (tabs, input analysis, trends, hourly
+    charts, workspace/model breakdowns) is no longer rendered on the page; the
+    page now shows **Voice input**, **Voice output**, and **Voice usage** cards.
+- Added browser read-aloud output:
+  - New assistant-action slot `dsh-voice-read-aloud` (order 21) renders a
+    speaker button under each completed assistant reply.
+  - Clicking fetches the reply text through `POST /api/dsh.voice/message`
+    (`op: "message-text"`, using DSH `sessionPersistence`/`sessions`), strips
+    Markdown, and plays it with `SpeechSynthesis`; clicking again stops it.
+  - The Voice page adds a **Voice output** card with voice selector, rate
+    (0.5–2), pitch (0–2), and Preview/Stop; settings persist in browser
+    `localStorage["dsh-voice.tts"]`. Text never leaves the device for read-aloud.
+- Added host route `/api/dsh.voice/message`; route list is now stats, speech,
+  message. Host test helper uses fake `sessionPersistence`.
+- Panel tests rewritten for the Voice page; added tests for read-aloud action
+  and voice output preview; dictionaries/metadata updated (`语音`/`Voice`).
+  `npm run test:ci` passes; `npm test` includes the install test.
+- CLI `bin/dsh-voice.js` now prints only plugin voice dictation usage instead of
+  general input metadata.
+- Deployment note: profile recopy/recompose still required for the running
+  dsh-web to pick up the new client bundle.
+
 ## 0.10.5 request the microphone before the audio context (2026-12-24)
 
 - Align with the official DSH voice-input client (`client-ui-voice-input/src/client/audio.ts`):
