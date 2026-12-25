@@ -1,5 +1,7 @@
 # dsh-voice
 
+English | [简体中文](./README.zh-CN.md)
+
 A voice-focused plugin for DeepSeek Harness: local streaming voice input,
 browser read-aloud output, and voice usage analytics.
 
@@ -21,6 +23,12 @@ dsh plugin --profile web add file:/path/to/dsh-voice
 
 Restart `dsh web` afterwards. The package declares `dsh.bundle.patch`, so
 `dsh plugin` also adds `dsh-voice` to the profile's `dsh.profile.bundles`.
+
+### Local file install
+
+```sh
+dsh plugin --profile web add file:$REPO_DIR
+```
 
 Requirements: DSH `^0.3.0-rc.4`, Node.js `>=22`. Voice input uses Web Audio and
 requires `localhost` or HTTPS. Voice output uses the browser's built-in
@@ -129,13 +137,7 @@ id `dsh-voice-entry`, order 2). It preserves editor focus via
 if the model is unprepared/preparing, or a transcript is pending, it opens the
 **Voice** page (or shows a transient hint when layout navigation is unavailable).
 
-## Local development install and configuration
-
-### Local file install
-
-```sh
-dsh plugin --profile web add file:$REPO_DIR
-```
+## Configuration
 
 ### Config override example
 
@@ -164,6 +166,27 @@ All routes are registered on DSH's authenticated `/api` Fetch channel.
 - `POST /api/dsh.voice/message` — `{ op: "message-text", sessionId, messageId }`
   returns `{ ok: true, text }` for a completed assistant reply (used by
   read-aloud). Missing messages return 404.
+
+## Usage examples
+
+- **Dictation**: click the microphone icon beside the composer, speak, then click
+  the stop icon (or click the microphone again) to finalize the last phrase.
+- **Read a reply aloud**: click the speaker button under any completed assistant
+  reply; click it again to stop. Voice, rate, and pitch are under **Voice output**
+  on the **Voice** page.
+- **Fetch a reply's text** (used by read-aloud):
+
+```json
+POST /api/dsh.voice/message
+{ "op": "message-text", "sessionId": "<session id>", "messageId": "<message id>" }
+```
+
+- **Voice usage CLI**:
+
+```sh
+node bin/dsh-voice.js
+node bin/dsh-voice.js --json
+```
 
 ## Local development and tests
 
