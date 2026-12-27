@@ -30,7 +30,7 @@ Restart `dsh web` afterwards. The package declares `dsh.bundle.patch`, so
 dsh plugin --profile web add file:$REPO_DIR
 ```
 
-Requirements: DSH `^0.3.0-rc.4`, Node.js `>=22`. Voice input uses Web Audio and
+Requirements: DSH `>=0.3.0-rc.1 <0.5.0`, Node.js `>=22`. Voice input uses Web Audio and
 requires `localhost` or HTTPS. Voice output uses the browser's built-in
 `SpeechSynthesis` API.
 

@@ -28,7 +28,7 @@ dsh plugin --profile web add file:/path/to/dsh-voice
 dsh plugin --profile web add file:$REPO_DIR
 ```
 
-运行要求：DSH `^0.3.0-rc.4`、Node.js `>=22`。语音输入使用 Web Audio，需要 `localhost` 或 HTTPS；语音输出使用浏览器内置的 `SpeechSynthesis` API。
+运行要求：DSH `>=0.3.0-rc.1 <0.5.0`、Node.js `>=22`。语音输入使用 Web Audio，需要 `localhost` 或 HTTPS；语音输出使用浏览器内置的 `SpeechSynthesis` API。
 
 ## 概览
 
