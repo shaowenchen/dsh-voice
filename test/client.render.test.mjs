@@ -189,6 +189,20 @@ function findButton(scope, text) {
     .find((element) => element.textContent.trim() === text)
 }
 
+function findControl(scope, label) {
+  return [...scope.querySelectorAll('[aria-label]')]
+    .find((element) => element.getAttribute('aria-label') === label)
+}
+
+function assertIconOnly(scope) {
+  for (const button of scope.querySelectorAll('button')) {
+    assert.equal(button.textContent.trim(), '', 'action buttons must be icon-only')
+    const label = button.getAttribute('aria-label')
+    assert.ok(label && /^[\x20-\x7E\u2026]+$/.test(label), `English aria-label required, got ${label}`)
+    assert.equal(button.getAttribute('title'), label, 'hover title must match the English aria-label')
+  }
+}
+
 function views(container) {
   return [...container.querySelectorAll('.dsin-view')]
 }
@@ -392,6 +406,7 @@ test('the panel is titled 语音 and renders the voice cards without Snippets', 
   assert.ok(titles.includes('语音使用'))
   assert.equal(titles.includes('输入分析'), false)
   assert.equal(titles.includes('按工作区'), false)
+  assertIconOnly(container)
 })
 
 test('the voice usage card shows today voice metrics and the dictation totals', async () => {
@@ -420,19 +435,22 @@ test('the voice output card lists voices and previews speech synthesis', async (
     .find((element) => element.querySelector('.dsin-panel-title')?.textContent === '语音输出')
   assert.ok(panel)
   assert.match(panel.textContent, /浏览器语音合成可用 · 2 个声音/)
-  assert.match(panel.textContent, /声音/)
-  assert.match(panel.textContent, /语速/)
-  assert.match(panel.textContent, /音调/)
+  assert.doesNotMatch(panel.textContent, /语速|音调|试听/)
   const voiceSelect = panel.querySelector('select')
   assert.ok(voiceSelect)
+  assert.equal(voiceSelect.getAttribute('aria-label'), 'Voice')
   assert.deepEqual([...voiceSelect.options].map((option) => option.value), ['', 'zh-voice', 'en-voice'])
-  await act(async () => { click(findButton(panel, '试听')) })
+  assert.equal(panel.querySelectorAll('input[type="range"]').length, 2)
+  assert.equal(panel.querySelectorAll('input[type="range"]')[0].getAttribute('aria-label'), 'Speech rate')
+  assert.equal(panel.querySelectorAll('input[type="range"]')[1].getAttribute('aria-label'), 'Pitch')
+  await act(async () => { click(findControl(panel, 'Preview')) })
   assert.equal(speech.spoken.length, 1)
   assert.match(speech.spoken[0].text, /dsh-voice/)
-  assert.match(panel.textContent, /停止/)
-  await act(async () => { click(findButton(panel, '停止')) })
+  assert.ok(findControl(panel, 'Stop'))
+  await act(async () => { click(findControl(panel, 'Stop')) })
   assert.ok(speech.cancelled.length >= 1)
-  assert.match(panel.textContent, /试听/)
+  assert.ok(findControl(panel, 'Preview'))
+  assertIconOnly(panel)
 })
 
 test('the Voice page shows the voice model configuration and prepares the local model', async () => {
@@ -470,14 +488,15 @@ test('the Voice page shows the voice model configuration and prepares the local 
   assert.match(panel.textContent, /模型目录/)
   assert.match(panel.textContent, /sensevoice-local/)
   assert.match(panel.textContent, /\/tmp\/sensevoice/)
-  const sourceSelect = panel.querySelector('select')
+  const sourceSelect = findControl(panel, 'Download source')
   assert.ok(sourceSelect)
+  assert.equal(sourceSelect.tagName, 'SELECT')
   const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLSelectElement.prototype, 'value').set
   await act(async () => {
     setter.call(sourceSelect, 'https://hf-mirror.com')
     sourceSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
   })
-  await act(async () => { click(findButton(panel, '下载本地模型')) })
+  await act(async () => { click(findControl(panel, 'Download local model')) })
   await flush()
   const prepared = calls.find((call) => call.op === 'prepare')
   assert.ok(prepared)
@@ -485,6 +504,7 @@ test('the Voice page shows the voice model configuration and prepares the local 
   assert.equal(prepared.downloadSource, 'https://hf-mirror.com')
   assert.match(panel.textContent, /正在下载模型/)
   assert.match(panel.textContent, /已下载 1\.0 MB \/ 10\.5 MB/)
+  assertIconOnly(panel)
 })
 
 test('the voice usage card shows a load error and recovers through Retry', async () => {
@@ -499,11 +519,12 @@ test('the voice usage card shows a load error and recovers through Retry', async
   }
   const { container } = await renderPanel(fetchImpl)
   assert.match(container.textContent, /加载失败/)
-  const retry = findButton(container, '重试')
+  const retry = findControl(container, 'Retry')
   assert.ok(retry)
   await act(async () => { click(retry) })
   await flush()
   assert.match(container.textContent, /今日语音输入/)
+  assertIconOnly(container)
 })
 
 test('assistant replies can be read aloud from the assistant action', async () => {
@@ -532,17 +553,19 @@ test('assistant replies can be read aloud from the assistant action', async () =
   await flush()
   const button = container.querySelector('.dsin-tts-action')
   assert.ok(button)
-  assert.equal(button.getAttribute('aria-label'), '朗读')
+  assert.equal(button.textContent.trim(), '')
+  assert.equal(button.getAttribute('aria-label'), 'Read aloud')
+  assert.equal(button.getAttribute('title'), 'Read aloud')
   await act(async () => { click(button) })
   await flush()
   assert.deepEqual(requests, [{ op: 'message-text', sessionId: 'session-1', messageId: 'message-1' }])
   assert.equal(speech.spoken.length, 1)
   assert.equal(speech.spoken[0].text, '标题\n你好 链接')
-  assert.equal(button.getAttribute('aria-label'), '停止朗读')
+  assert.equal(button.getAttribute('aria-label'), 'Stop reading')
   await act(async () => { click(button) })
   await flush()
   assert.ok(speech.cancelled.length >= 1)
-  assert.equal(button.getAttribute('aria-label'), '朗读')
+  assert.equal(button.getAttribute('aria-label'), 'Read aloud')
 })
 
 test('the composer voice entry streams speech and inserts phrases into the input box', async () => {
@@ -581,7 +604,7 @@ test('the composer voice entry streams speech and inserts phrases into the input
   assert.equal(media.started, 1, 'clicking the voice entry starts listening immediately')
   assert.match(container.textContent, /正在听写/)
   const trigger = composerTrigger(container)
-  assert.equal(trigger.getAttribute('aria-label'), '停止听写')
+  assert.equal(trigger.getAttribute('aria-label'), 'Stop dictation')
   assert.equal(container.querySelector('.dsin-composer-menu'), null, 'no bottom compact panel exists')
   feedVoice(media, 'speech', { seconds: 1 })
   feedVoice(media, 'silence', { seconds: 0.7 })
@@ -733,7 +756,7 @@ test('an insertion conflict keeps the transcript and the trigger opens the Input
   await flush()
   assert.match(container.textContent, /草稿已变化/)
   assert.ok(container.querySelector('[data-voice-pending="true"]'))
-  assert.match(trigger.getAttribute('title'), /有未插入的转写/)
+  assert.equal(trigger.getAttribute('title'), 'Pending transcript')
   await act(async () => { click(trigger) })
   await flush()
   assert.deepEqual(selected, ['voice'], 'clicking the pending trigger opens the Voice page')
@@ -786,7 +809,7 @@ test('the Inputs page shows a pending transcript and copies it', async () => {
   const { container } = await renderPanel(fetchImpl)
   assert.match(container.textContent, /待复制转写/)
   assert.match(container.querySelector('.dsin-voice-transcript').textContent, /PENDING_TEXT/)
-  await act(async () => { click(findButton(container, '复制')) })
+  await act(async () => { click(findControl(container, 'Copy')) })
   await flush()
   assert.deepEqual(copied, ['PENDING_TEXT'])
   const record = speechRequests.find((request) => request.op === 'record')
@@ -794,6 +817,7 @@ test('the Inputs page shows a pending transcript and copies it', async () => {
   assert.equal(record.text, 'PENDING_TEXT')
   assert.equal(record.audioSeconds, 1)
   assert.doesNotMatch(container.textContent, /待复制转写/)
+  assertIconOnly(container)
 })
 
 test('the composer voice trigger is keyboard reachable and starts listening', async () => {
@@ -808,7 +832,7 @@ test('the composer voice trigger is keyboard reachable and starts listening', as
   const trigger = composerTrigger(container)
   trigger.focus()
   assert.equal(dom.window.document.activeElement, trigger)
-  assert.equal(trigger.getAttribute('aria-label'), '开始语音输入')
+  assert.equal(trigger.getAttribute('aria-label'), 'Start dictation')
   await act(async () => { click(trigger) })
   await flush()
   assert.equal(media.started, 1)
@@ -1012,11 +1036,11 @@ test('the composer keeps polling an active model download and shows the trigger 
   const { container } = await renderComposer(fetchImpl, {
     inputActions: { captureInsertion() { return null }, insertText() { return true } },
   })
-  assert.equal(composerTrigger(container).getAttribute('title'), '正在准备…')
+  assert.equal(composerTrigger(container).getAttribute('title'), 'Preparing model')
   const afterMount = gets
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 1700)) })
   assert.ok(gets > afterMount, 'preparation progress polling continues in the background')
-  assert.equal(composerTrigger(container).getAttribute('title'), '正在准备…')
+  assert.equal(composerTrigger(container).getAttribute('title'), 'Preparing model')
 })
 
 test('clicking the voice trigger starts recording immediately', async () => {

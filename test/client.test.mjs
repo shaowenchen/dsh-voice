@@ -201,7 +201,7 @@ test('the client bundle registers localized dictionaries, sidebar/main slots and
     assert.equal(assistantActions[0].options.id, 'dsh-voice-read-aloud')
     assert.equal(sidebar.options.id, 'voice')
     assert.equal(sidebar.options.locale, 'dshVoice')
-    assert.equal(sidebar.options.label(), '语音')
+    assert.equal(sidebar.options.label(), 'Voice')
     assert.equal(main.options.key, 'voice')
     assert.equal(typeof main.component, 'function')
     assert.equal(composer.options.id, 'dsh-voice-entry')
