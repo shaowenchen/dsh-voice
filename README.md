@@ -15,20 +15,21 @@ Install from GitHub (default `master`):
 dsh plugin --profile web add github:shaowenchen/dsh-voice
 ```
 
-Or install a local checkout:
+### Update
+
+Push local changes to GitHub first, then install the latest commit into the
+profile from GitHub:
 
 ```sh
-dsh plugin --profile web add file:/path/to/dsh-voice
+dsh plugin --profile web update dsh-voice
 ```
+
+GitHub is the only install source for this plugin. Local `link:` and `file:`
+installs are deprecated and unsupported; do not install from a local checkout
+directory.
 
 Restart `dsh web` afterwards. The package declares `dsh.bundle.patch`, so
 `dsh plugin` also adds `dsh-voice` to the profile's `dsh.profile.bundles`.
-
-### Local file install
-
-```sh
-dsh plugin --profile web add file:$REPO_DIR
-```
 
 Requirements: DSH `>=0.3.0-rc.1 <0.5.0`, Node.js `>=22`. Voice input uses Web Audio and
 requires `localhost` or HTTPS. Voice output uses the browser's built-in
@@ -194,6 +195,13 @@ node bin/dsh-voice.js --json
 npm ci
 npm run test:ci     # core, speech, host, client, render tests
 npm test            # includes the dsh plugin install test
+```
+
+After a local change, commit and push to GitHub before updating the profile:
+
+```sh
+git push origin master
+dsh plugin --profile web update dsh-voice
 ```
 
 ## File structure

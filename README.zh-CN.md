@@ -14,19 +14,17 @@
 dsh plugin --profile web add github:shaowenchen/dsh-voice
 ```
 
-或从本地检出目录安装：
+### 升级
+
+本地修改先提交并 push 到 GitHub，再从 GitHub 更新 profile 中的插件：
 
 ```sh
-dsh plugin --profile web add file:/path/to/dsh-voice
+dsh plugin --profile web update dsh-voice
 ```
+
+本插件只以 GitHub 为安装源。本地 `link:` / `file:` 安装已废弃且不再支持，请勿从本地检出目录安装。
 
 安装后重启 `dsh web`。由于包中声明了 `dsh.bundle.patch`，`dsh plugin` 会自动把 `dsh-voice` 加入 profile 的 `dsh.profile.bundles`。
-
-### 安装本地目录
-
-```sh
-dsh plugin --profile web add file:$REPO_DIR
-```
 
 运行要求：DSH `>=0.3.0-rc.1 <0.5.0`、Node.js `>=22`。语音输入使用 Web Audio，需要 `localhost` 或 HTTPS；语音输出使用浏览器内置的 `SpeechSynthesis` API。
 
@@ -134,6 +132,13 @@ node bin/dsh-voice.js --json
 npm ci
 npm run test:ci     # core、speech、host、client、render 测试
 npm test            # 包含 dsh 插件安装测试
+```
+
+本地修改后先提交并 push 到 GitHub，再更新 profile：
+
+```sh
+git push origin master
+dsh plugin --profile web update dsh-voice
 ```
 
 ## 文件结构
