@@ -123,8 +123,10 @@ test('the client bundle registers localized dictionaries, sidebar/main slots and
 
     // Every visible label used by the panel must exist in both dictionaries.
     for (const key of [
-      'panel.title', 'panel.subtitle', 'panel.loadError', 'panel.refreshing', 'panel.cacheNote',
-      'panel.scanDetails', 'panel.scanWarning', 'panel.scanFailedWarning', 'panel.privacyNote',
+      'panel.title', 'panel.subtitle', 'panel.back', 'panel.backTitle', 'panel.refresh', 'panel.refreshTitle',
+      'panel.loadError', 'panel.refreshing', 'panel.cacheNote',
+      'panel.scanDetails', 'panel.scanDetailsTitle', 'panel.scanWarning', 'panel.scanFailedWarning', 'panel.privacyNote',
+      'period.week', 'period.weekTitle', 'period.month', 'period.monthTitle',
       'view.label', 'view.stats',
       'composer.button', 'composer.title', 'composer.loading', 'composer.loadError', 'composer.retry',
       'composer.empty', 'composer.emptyHint', 'composer.openPanel', 'composer.note', 'composer.inserted',
@@ -139,7 +141,7 @@ test('the client bundle registers localized dictionaries, sidebar/main slots and
       'voice.unsupported', 'voice.interrupted', 'voice.tooLarge', 'voice.tooLong', 'voice.providerReady',
       'voice.providerUnprepared', 'voice.providerDownloading', 'voice.providerChecking', 'voice.providerLoading',
       'voice.providerWaking', 'voice.providerCancelling', 'voice.providerCancelled', 'voice.providerFailed',
-      'voice.prepare', 'voice.preparing', 'voice.cancelPrepare', 'voice.localEstimate',
+      'voice.prepare', 'voice.prepareTitle', 'voice.preparing', 'voice.cancelPrepare', 'voice.cancelPrepareTitle', 'voice.localEstimate',
       'voice.noProvider', 'voice.note', 'voice.start',
       'voice.locationLocal', 'voice.downloadProgress', 'voice.cancelRecording',
       'voice.settings', 'voice.ariaStop', 'voice.ariaPending', 'voice.ariaSetup', 'voice.transcript',
@@ -152,7 +154,7 @@ test('the client bundle registers localized dictionaries, sidebar/main slots and
       'voice.configDisk', 'voice.configMemory', 'voice.configSources', 'voice.configRoot',
       'voice.usageError', 'voice.usageEmpty', 'voice.usageNote',
       'voice.outputTitle', 'voice.outputSub', 'voice.outputReady', 'voice.outputUnsupported',
-      'voice.outputVoice', 'voice.outputVoiceAuto', 'voice.outputRate', 'voice.outputPitch',
+      'voice.outputVoice', 'voice.outputVoiceAuto', 'voice.outputVoiceAutoTitle', 'voice.outputRate', 'voice.outputPitch',
       'voice.outputSample', 'voice.outputStop', 'voice.outputRead', 'voice.outputReadStop',
       'voice.outputLoading', 'voice.outputSampleText', 'voice.outputEmpty', 'voice.outputNote',
       'voice.outputError', 'voice.usageSummaryTitle', 'voice.usageSummarySub', 'voice.usageCount',
@@ -186,6 +188,21 @@ test('the client bundle registers localized dictionaries, sidebar/main slots and
     }
     assert.equal(dictionaries.zh['panel.title'], '语音')
     assert.match(dictionaries.zh['stat.voiceDuration'], /语音时长/)
+    assert.equal(dictionaries.zh['voice.prepare'], '下载')
+    assert.equal(dictionaries.en['voice.prepare'], 'Download')
+    assert.equal(dictionaries.en['voice.prepareTitle'], 'Download local model')
+    assert.equal(dictionaries.zh['voice.cancelPrepare'], '取消')
+    assert.equal(dictionaries.en['voice.cancelPrepare'], 'Cancel')
+    assert.equal(dictionaries.zh['voice.refresh'], '刷新')
+    assert.equal(dictionaries.en['voice.refresh'], 'Refresh')
+    assert.equal(dictionaries.zh['panel.back'], '返回')
+    assert.equal(dictionaries.en['panel.back'], 'Back')
+    assert.equal(dictionaries.zh['panel.scanDetails'], '详情')
+    assert.equal(dictionaries.en['panel.scanDetails'], 'Details')
+    assert.equal(dictionaries.zh['period.week'], '7天')
+    assert.equal(dictionaries.en['period.week'], '7d')
+    assert.equal(dictionaries.zh['period.month'], '30天')
+    assert.equal(dictionaries.en['period.month'], '30d')
 
     assert.equal(registrations.length, 4)
     const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist')

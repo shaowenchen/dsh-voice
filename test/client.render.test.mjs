@@ -392,6 +392,14 @@ test('the panel is titled 语音 and renders the voice cards without Snippets', 
   assert.ok(titles.includes('语音使用'))
   assert.equal(titles.includes('输入分析'), false)
   assert.equal(titles.includes('按工作区'), false)
+  const headerRefresh = findButton(container, '刷新')
+  assert.ok(headerRefresh)
+  assert.equal(headerRefresh.getAttribute('title'), '刷新会话日志')
+  const settingsPanel = [...container.querySelectorAll('.dsin-panel')]
+    .find((element) => element.querySelector('.dsin-panel-title')?.textContent === '语音输入')
+  const settingsRefresh = findButton(settingsPanel, '刷新')
+  assert.ok(settingsRefresh)
+  assert.equal(settingsRefresh.getAttribute('title'), '刷新状态')
 })
 
 test('the voice usage card shows today voice metrics and the dictation totals', async () => {
@@ -426,6 +434,8 @@ test('the voice output card lists voices and previews speech synthesis', async (
   const voiceSelect = panel.querySelector('select')
   assert.ok(voiceSelect)
   assert.deepEqual([...voiceSelect.options].map((option) => option.value), ['', 'zh-voice', 'en-voice'])
+  assert.equal(voiceSelect.options[0].textContent, '自动')
+  assert.equal(voiceSelect.options[0].getAttribute('title'), '自动（跟随系统）')
   await act(async () => { click(findButton(panel, '试听')) })
   assert.equal(speech.spoken.length, 1)
   assert.match(speech.spoken[0].text, /dsh-voice/)
@@ -477,7 +487,11 @@ test('the Voice page shows the voice model configuration and prepares the local 
     setter.call(sourceSelect, 'https://hf-mirror.com')
     sourceSelect.dispatchEvent(new dom.window.Event('change', { bubbles: true }))
   })
-  await act(async () => { click(findButton(panel, '下载本地模型')) })
+  const prepareButton = findButton(panel, '下载')
+  assert.ok(prepareButton)
+  assert.equal(prepareButton.getAttribute('title'), '下载本地模型')
+  assert.equal(prepareButton.getAttribute('aria-label'), '下载本地模型')
+  await act(async () => { click(prepareButton) })
   await flush()
   const prepared = calls.find((call) => call.op === 'prepare')
   assert.ok(prepared)
@@ -485,6 +499,10 @@ test('the Voice page shows the voice model configuration and prepares the local 
   assert.equal(prepared.downloadSource, 'https://hf-mirror.com')
   assert.match(panel.textContent, /正在下载模型/)
   assert.match(panel.textContent, /已下载 1\.0 MB \/ 10\.5 MB/)
+  const cancelButton = findButton(panel, '取消')
+  assert.ok(cancelButton)
+  assert.equal(cancelButton.getAttribute('title'), '取消准备')
+  assert.equal(cancelButton.getAttribute('aria-label'), '取消准备')
 })
 
 test('the voice usage card shows a load error and recovers through Retry', async () => {
